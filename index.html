@@ -134,7 +134,10 @@
         -webkit-background-clip:text;background-clip:text;color:transparent;
         filter:drop-shadow(0 2px 16px rgba(255,203,69,.4));animation:shine 3s linear infinite}
   .rwin.order{font-size:24px}
-  .rlist{list-style:none;margin:0 0 18px;padding:0;max-height:210px;overflow:auto;text-align:left}
+  .rlist{list-style:none;margin:0 0 18px;padding:0;text-align:left;overflow:auto;
+    /* 210px 고정이면 5줄밖에 안 보여 가장 중요한 꼴등이 가려졌다.
+       화면 높이에 맞춰 늘리되, 카드가 화면을 넘지 않게 상한을 둔다. */
+    max-height:max(140px, min(56vh, 520px))}
   .rlist li{display:flex;align-items:center;gap:9px;padding:6px 10px;border-radius:9px;margin-bottom:5px;
             background:var(--panel2);font-size:14px}
   .rlist li .rk{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;
