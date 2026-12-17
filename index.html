@@ -120,7 +120,12 @@
   /* ---------- 결과 팝업 ---------- */
   .rmodal{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;
           background:rgba(6,8,18,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);padding:16px}
-  .rmodal[hidden]{display:none}
+  .rcard{max-height:90vh;max-height:90dvh;overflow-y:auto}
+.rhead,.rwin{overflow-wrap:anywhere}
+.explain-rank{font-size:13px;line-height:1.55;text-align:left;color:#c4d6ee;margin:0 0 12px}
+.explain-rank summary{cursor:pointer;color:#ffce72;font-weight:800}
+.explain-rank p{margin:6px 0}
+.rmodal[hidden]{display:none}
   .rcard{width:100%;max-width:390px;background:linear-gradient(#1b2138,#141830);
          border-radius:22px;padding:24px 22px;text-align:center;
          box-shadow:0 0 0 1px rgba(255,203,69,.45),0 0 60px rgba(255,203,69,.28),0 30px 90px rgba(0,0,0,.65);
@@ -209,7 +214,7 @@
           <label class="mini">몇 명(조) 뽑기</label>
           <input type="number" id="pickCount" value="1" min="1" max="10">
         </div>
-        <div class="hintlite" id="pickHint" style="margin-top:8px">도착 순서대로 전체 순위를 매겨요.</div>
+        <div class="hintlite" id="pickHint" style="margin-top:8px">한 사람의 공 점수를 모두 더해 높은 순으로 정해요.</div>
       </div>
 
       <div class="card">
@@ -220,7 +225,7 @@
           <button data-t="25">25초</button>
           <button data-t="40">40초</button>
         </div>
-        <div class="hintlite" style="margin-top:8px">시간 종료 시 <b>도착 못한 공이 많거나 가장 위에 있는 팀</b>이 꼴등 → '꼴등 뽑기'와 함께 쓰면 버티기 게임!</div>
+        <div class="hintlite" style="margin-top:8px">먼저 도착한 공일수록 점수가 높아요. 시간이 끝날 때까지 도착하지 못한 공은 진행률에 따라 최대 0.98점을 받아요.</div>
       </div>
 
       <div class="card">
@@ -285,7 +290,11 @@
     <div class="rcard">
       <div class="rhead" id="rHead">결과</div>
       <div class="rwin" id="rWin"></div>
-      <ol class="rlist" id="rList"></ol>
+      <details class="explain-rank"><summary>점수와 동점 규칙</summary>
+    <p>각 공의 점수를 더해 소수 넷째 자리까지 반올림해요. 첫 공은 4점이고, 다음 공부터는 한 등 늦을 때마다 1 ÷ 전체 공 수만큼 낮아져요. 공이 10개라면 2등은 3.9점이에요.</p>
+    <p>미도착 공은 진행률에 따라 0~0.98점을 받아요. 합계가 같으면 도착한 공이 많은 팀, 첫 공이 더 빨리 들어온 팀, 참가자 입력 순으로 정해요.</p>
+  </details>
+  <ol class="rlist" id="rList"></ol>
       <div class="rbtns">
         <button class="btn go" id="rReplay">⟳ 다시 하기</button>
         <button class="gbtn" id="rClose">✕ 닫기</button>
@@ -546,7 +555,7 @@
       else s+=Math.min(0.98,Math.max(0,b.y/finishY)); } return s; }
   function teamArrived(t){ return t.balls.filter(b=>b.finished).length; }
   function rankedTeams(){
-    return teams.map((t,i)=>({t,i,score:teamProgress(t),arr:teamArrived(t),first:t.firstFinish}))
+    return teams.map((t,i)=>({t,i,score:Math.round(teamProgress(t)*10000)/10000,arr:teamArrived(t),first:t.firstFinish}))
       .sort((a,b)=> b.score-a.score || b.arr-a.arr || a.first-b.first || a.i-b.i);
   }
 
@@ -636,7 +645,7 @@
   // ================= 순위판 =================
   function updateBoard(final){
     const rk=rankedTeams(); const box=$('board');
-    const count=Math.max(1,Math.min(rk.length,+$('pickCount').value||1));
+    const count=Math.max(1,Math.min(rk.length,10,Math.trunc(+$('pickCount').value||1)));
     let win=new Set(), lose=new Set();
     if(pickMode==='first') rk.slice(0,count).forEach(x=>win.add(x.i));
     else if(pickMode==='last') rk.slice(-count).forEach(x=>lose.add(x.i));
@@ -657,7 +666,7 @@
 
   function showResultModal(){
     const rk=rankedTeams();
-    const count=Math.max(1,Math.min(rk.length,+$('pickCount').value||1));
+    const count=Math.max(1,Math.min(rk.length,10,Math.trunc(+$('pickCount').value||1)));
     const ttl=$('title').value.trim();
     let win=new Set(), lose=new Set(), head, winTxt, orderMode=false;
     if(pickMode==='first'){ head='🏆 '+(ttl||'1등 당첨'); winTxt=rk.slice(0,count).map(x=>x.t.name).join(', ');
@@ -674,7 +683,7 @@
       html+=`<li class="${cls}"><span class="rk" style="background:${bg}">${idx+1}</span>`+
             `<span class="dot" style="background:${x.t.color}"></span>`+
             `<span class="nm">${escapeHtml(x.t.name)}</span>`+
-            `<span class="ct">${x.arr}/${x.t.balls.length}</span></li>`; });
+            `<span class="ct">${x.score.toFixed(4)}점 · ${x.arr}/${x.t.balls.length} 도착</span></li>`; });
     $('rList').innerHTML=html;
     const m=$('resultModal'); m.hidden=false;
     const c=m.querySelector('.rcard'); c.style.animation='none'; void c.offsetWidth; c.style.animation='';
@@ -710,7 +719,7 @@
   function endRace(msg){
     state='done'; updateBoard(true);
     $('toolbar').textContent=msg||'완료!';
-    const rk=rankedTeams(); const cnt=Math.max(1,Math.min(rk.length,+$('pickCount').value||1));
+    const rk=rankedTeams(); const cnt=Math.max(1,Math.min(rk.length,10,Math.trunc(+$('pickCount').value||1)));
     const hl=(pickMode==='last'? rk.slice(-cnt):rk.slice(0,cnt)).map(x=>x.t.color);
     shower(hl.length?hl:PALETTE.slice(0,6));
     celebrate();
@@ -748,9 +757,9 @@
   document.querySelectorAll('#pickMode button').forEach(b=>b.onclick=()=>{
     document.querySelectorAll('#pickMode button').forEach(x=>x.classList.remove('on'));
     b.classList.add('on'); pickMode=b.dataset.p;
-    $('pickHint').innerHTML = pickMode==='order' ? '도착 순서대로 전체 순위를 매겨요.'
-      : pickMode==='first' ? '먼저 도착 = 1등 (발표자·순번)'
-      : '오래 남거나 가장 위 = 꼴등 (당번). <b>제한 시간</b>과 함께 쓰세요!';
+    $('pickHint').innerHTML = pickMode==='order' ? '한 사람의 공 점수를 모두 더해 높은 순으로 정해요.'
+      : pickMode==='first' ? '공 점수 합계가 높은 사람부터 뽑아요.'
+      : '공 점수 합계가 낮은 사람부터 당번으로 뽑아요.';
   });
   document.querySelectorAll('#timeMode button').forEach(b=>b.onclick=()=>{
     document.querySelectorAll('#timeMode button').forEach(x=>x.classList.remove('on')); b.classList.add('on');
